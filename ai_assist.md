@@ -88,8 +88,8 @@ All tree data is pre-indexed into a local SQLite database (`taxonomy.db`) becaus
 4. **Memory Budget (~956 MiB RAM on VPS):**
    - Keep `server.py` lightweight (stdlib + read-only SQLite). Avoid loading large Python ML/Bio packages or holding full JSON trees in RAM on the VPS.
 5. **Git Push Enforcement Setup on New Clones:**
-   - Run `git config core.hooksPath .githooks` once per clone so the pre-push hook enforces `ai_assist.md` updates locally.
-   - On GitHub, optionally enable **Branch Protection** on `main` requiring the `require-ai-assist` workflow check to pass on PRs.
+   - Run `git config core.hooksPath .githooks` once per clone so `.githooks/pre-push` blocks pushes lacking non-empty additions to `ai_assist.md`.
+   - For server-side enforcement on GitHub PRs, refresh `gh` with `workflow` scope (`gh auth refresh -h github.com -s workflow`) and add a GitHub Actions workflow + branch protection on `main`.
 6. **Potential Future Enhancements:**
    - Add `?v=` cache-busting on `style.css` / `app.js`.
    - Add an `NCBI_API_KEY` environment variable option in `dna_service.py` to raise NCBI E-utilities rate limit from 3 req/sec to 10 req/sec.
@@ -107,4 +107,4 @@ All tree data is pre-indexed into a local SQLite database (`taxonomy.db`) becaus
   - Added right-side node context panel (`Immediate Children`, randomized `End-Leaf Examples` via `sample_end_leaves`, `Parent & Siblings`).
   - Added scrollable floating `Relatedness & Leaf DNA` panel beside the left sidebar with numerical step distances, `2 × MRCA_Mya` divergence time, Jaccard overlap, multi-marker NCBI leaf DNA comparison (`dna_service.py`), BLOSUM62 translated protein alignment, K2P/JC69 distances, substitution rates, MAFFT/Center-Star MSA + Neighbor-Joining SVG phylogram, and corner `ⓘ` hover tooltips.
   - Deployed to `ubuntu@140.245.205.68:/opt/lifemap-viewer/` via `lifemap-viewer.service` (`127.0.0.1:8081`) + Nginx reverse proxy on port `4533` (`/lifemap/` route alongside Navidrome moved to `127.0.0.1:4534`) + installed `mafft`.
-  - Created GitHub repo `amaljohn2304-cloud/lifemap-topdown-explorer` and added `ai_assist.md`, `.githooks/pre-push`, and `.github/workflows/require-ai-assist.yml` to enforce tracking all changes in `ai_assist.md`.
+  - Created GitHub repo `amaljohn2304-cloud/lifemap-topdown-explorer` and added `ai_assist.md` plus `.githooks/pre-push` (`core.hooksPath = .githooks`) to block any push that lacks additions to `ai_assist.md`.
