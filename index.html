@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Lifemap — Top-Down Ancestry Intersection Explorer</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div id="app">
+      <aside class="sidebar">
+        <header class="brand">
+          <div>
+            <h1>Top-Down Life Explorer</h1>
+            <p class="subtitle">3,148,369 taxa &middot; Ancestry intersection</p>
+          </div>
+        </header>
+
+        <section class="panel search-section">
+          <label class="section-label" for="search-input">Add Taxon to Selection</label>
+          <div class="search-box">
+            <input
+              id="search-input"
+              type="text"
+              placeholder="Search name, common name, or taxid..."
+              autocomplete="off"
+            />
+            <button id="clear-search-btn" class="icon-btn" title="Clear search" hidden>&times;</button>
+          </div>
+          <div id="search-results" class="search-results" hidden></div>
+          <div class="presets">
+            <span class="presets-label">Try:</span>
+            <button class="chip-btn" data-preset="436486,8960">Dinosauria + Aquila</button>
+            <button class="chip-btn" data-preset="63221,9685,216574">Leaf DNA: Neanderthal + Cat + Golden Eagle</button>
+            <button class="chip-btn" data-preset="9606,9685,6656,562">Human + Cat + Arthropoda + E. coli</button>
+            <button class="chip-btn" data-preset="2157,2,2759">3 Domains</button>
+          </div>
+        </section>
+
+        <section class="panel selected-section">
+          <div class="section-header">
+            <span class="section-label">Selected Points (<span id="selected-count">0</span>)</span>
+            <button id="clear-selected-btn" class="text-btn" hidden>Clear all</button>
+          </div>
+          <div id="selected-list" class="selected-list">
+            <p class="empty-hint">
+              Search above or click <strong>+</strong> on any node in the tree to select points and highlight their shared ancestry.
+            </p>
+          </div>
+        </section>
+
+        <section class="panel ancestry-section" id="ancestry-panel">
+          <div class="section-header">
+            <span class="section-label">Ancestry Intersection</span>
+          </div>
+          <div id="ancestry-summary" class="ancestry-summary">
+            <p class="empty-hint">Select 1 or more taxa to trace and intersect their ancestry.</p>
+          </div>
+        </section>
+      </aside>
+
+      <main class="viewport-wrap">
+        <div class="toolbar">
+          <div class="mode-switch" role="group" aria-label="View mode">
+            <button id="mode-focused-btn" class="mode-btn active" title="Show only the top-down tree connecting Luca to selected taxa (plus any manually expanded branches)">
+              Focused Ancestry
+            </button>
+            <button id="mode-browse-btn" class="mode-btn" title="Browse the full hierarchy top-down from Luca while keeping intersections highlighted">
+              Browse Full Tree
+            </button>
+          </div>
+
+          <div class="toolbar-actions">
+            <button id="toggle-relatedness-btn" class="tool-btn" title="Show/hide Relatedness & Leaf DNA panel" hidden>
+              Relatedness &amp; DNA
+            </button>
+            <button id="expand-selected-btn" class="tool-btn" title="Expand paths to all selected taxa in Browse mode" hidden>
+              Reveal Selected Paths
+            </button>
+            <button id="fit-btn" class="tool-btn" title="Fit visible tree to screen">Fit View</button>
+            <button id="zoom-in-btn" class="tool-btn" title="Zoom in">+</button>
+            <button id="zoom-out-btn" class="tool-btn" title="Zoom out">&minus;</button>
+          </div>
+        </div>
+
+        <div class="legend">
+          <span class="legend-item"><i class="dot dot-mrca"></i>MRCA</span>
+          <span class="legend-item"><i class="dot dot-full"></i>Full Intersection (all selected)</span>
+          <span class="legend-item"><i class="dot dot-partial"></i>Partial Overlap (&ge;2 selected)</span>
+          <span class="legend-item"><i class="dot dot-lineage"></i>Selected Lineage (1)</span>
+          <span class="legend-item"><i class="dot dot-selected"></i>Selected Point</span>
+        </div>
+
+        <div id="canvas-container" class="canvas-container">
+          <svg id="tree-svg" xmlns="http://www.w3.org/2000/svg">
+            <g id="viewport-group">
+              <g id="edges-layer"></g>
+              <g id="nodes-layer"></g>
+            </g>
+          </svg>
+          <aside id="relatedness-float" class="floating-panel" hidden>
+            <div class="floating-header">
+              <span class="section-label">Relatedness &amp; Leaf DNA</span>
+              <button id="close-relatedness-btn" class="icon-btn static-icon-btn" title="Hide panel">&times;</button>
+            </div>
+            <div id="relatedness-body" class="floating-body"></div>
+          </aside>
+          <div id="status-toast" class="status-toast" hidden></div>
+        </div>
+      </main>
+
+      <aside class="right-sidebar">
+        <section class="panel inspector-section" id="inspector-panel">
+          <div class="section-header">
+            <span class="section-label">Selected Node</span>
+          </div>
+          <div id="inspector-body" class="inspector-body">
+            <p class="empty-hint">Click any node in the tree to inspect it.</p>
+          </div>
+        </section>
+
+        <section class="panel context-section">
+          <div class="section-header">
+            <span class="section-label">Immediate Children (<span id="right-children-count">0</span>)</span>
+          </div>
+          <div id="right-children-list" class="context-list">
+            <p class="empty-hint">Loading&hellip;</p>
+          </div>
+        </section>
+
+        <section class="panel context-section">
+          <div class="section-header">
+            <span class="section-label">End-Leaf Examples (<span id="right-leaves-count">0</span>)</span>
+            <button id="shuffle-leaves-btn" class="text-btn" title="Sample different end leaves">&#8635; Shuffle</button>
+          </div>
+          <div id="right-leaves-list" class="context-list">
+            <p class="empty-hint">Loading&hellip;</p>
+          </div>
+        </section>
+
+        <section class="panel context-section">
+          <div class="section-header">
+            <span class="section-label">Parent &amp; Siblings (<span id="right-siblings-count">0</span>)</span>
+          </div>
+          <div id="right-parent-box" class="parent-box"></div>
+          <div id="right-siblings-list" class="context-list">
+            <p class="empty-hint">Loading&hellip;</p>
+          </div>
+        </section>
+      </aside>
+    </div>
+
+    <div id="info-tooltip" class="info-tooltip" hidden></div>
+    <script src="app.js"></script>
+  </body>
+</html>
