@@ -25,3 +25,11 @@ An interactive, top-down Tree of Life web explorer built from Lifemap CNRS (`3,1
    python3 server.py --host 127.0.0.1 --port 8080
    ```
    Optional: install `mafft` for faster multi-sequence alignment in Neighbor-Joining trees.
+
+## Change Tracking (`ai_assist.md`)
+
+All commits/pushes must add an entry to [`ai_assist.md`](ai_assist.md). Enable the local enforcement hook after cloning:
+```bash
+git config core.hooksPath .githooks
+```
+

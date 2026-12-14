@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ZERO_SHA="0000000000000000000000000000000000000000"
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+  # Allow branch deletions
+  if [ "$local_sha" = "$ZERO_SHA" ]; then
+    continue
+  fi
+
+  if [ "$remote_sha" = "$ZERO_SHA" ]; then
+    # New branch/ref: inspect commits not yet on any remote ref
+    if git rev-parse --verify --quiet origin/main >/dev/null; then
+      range="origin/main..$local_sha"
+      diff_out="$(git diff --unified=0 "$range" -- ai_assist.md)"
+    else
+      diff_out="$(git log "$local_sha" --not --remotes -p --unified=0 -- ai_assist.md)"
+    fi
+  else
+    diff_out="$(git diff --unified=0 "$remote_sha" "$local_sha" -- ai_assist.md)"
+  fi
+
+  # Require at least one non-blank added line in ai_assist.md
+  if ! printf '%s\n' "$diff_out" | grep -qE '^\+[^+].*\S'; then
+    echo "ERROR: Push blocked by .githooks/pre-push." >&2
+    echo "Every push must include at least one non-empty addition to ai_assist.md (e.g. under ## 6. Change Log)." >&2
+    exit 1
+  fi
+done
+
+exit 0
